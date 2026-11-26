@@ -11,6 +11,13 @@ class JugadorSala extends Equatable {
   final bool turnoListo;
   final int puntos;
 
+  /// Puntos de ELO acumulados por zonas completadas durante la partida
+  /// (+3 por 1.er lugar, +2 por 2.º lugar, +1 por 3.er lugar).
+  final int puntosEloZonas;
+
+  /// Variación de ELO adjudicada al finalizar la partida (positiva al ganar, negativa al perder).
+  final int cambioEloPartida;
+
   const JugadorSala({
     required this.id,
     required this.nombre,
@@ -20,6 +27,8 @@ class JugadorSala extends Equatable {
     this.setupListo = false,
     this.turnoListo = false,
     this.puntos = 0,
+    this.puntosEloZonas = 0,
+    this.cambioEloPartida = 0,
   });
 
   JugadorSala copyWith({
@@ -31,6 +40,8 @@ class JugadorSala extends Equatable {
     bool? setupListo,
     bool? turnoListo,
     int? puntos,
+    int? puntosEloZonas,
+    int? cambioEloPartida,
   }) {
     return JugadorSala(
       id: id ?? this.id,
@@ -41,6 +52,8 @@ class JugadorSala extends Equatable {
       setupListo: setupListo ?? this.setupListo,
       turnoListo: turnoListo ?? this.turnoListo,
       puntos: puntos ?? this.puntos,
+      puntosEloZonas: puntosEloZonas ?? this.puntosEloZonas,
+      cambioEloPartida: cambioEloPartida ?? this.cambioEloPartida,
     );
   }
 
@@ -53,6 +66,8 @@ class JugadorSala extends Equatable {
         'setupListo': setupListo,
         'turnoListo': turnoListo,
         'puntos': puntos,
+        'puntosEloZonas': puntosEloZonas,
+        'cambioEloPartida': cambioEloPartida,
       };
 
   factory JugadorSala.fromJson(Map<String, dynamic> json) {
@@ -65,6 +80,8 @@ class JugadorSala extends Equatable {
       setupListo: json['setupListo'] as bool? ?? false,
       turnoListo: json['turnoListo'] as bool? ?? false,
       puntos: json['puntos'] as int? ?? 0,
+      puntosEloZonas: (json['puntosEloZonas'] as num?)?.toInt() ?? 0,
+      cambioEloPartida: (json['cambioEloPartida'] as num?)?.toInt() ?? 0,
     );
   }
 
@@ -78,5 +95,7 @@ class JugadorSala extends Equatable {
         setupListo,
         turnoListo,
         puntos,
+        puntosEloZonas,
+        cambioEloPartida,
       ];
 }

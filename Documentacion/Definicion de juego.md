@@ -174,6 +174,23 @@ Los puntos se consiguen a medida que los jugadores completan regiones a lo largo
 - **Ganador:** Se proclama ganador al jugador que haya alcanzado la meta de puntos correspondiente (o la puntuación más alta en la ronda de cierre).
 - **Final alternativo:** Si todos los jugadores llenan por completo todas las regiones de sus tableros antes de que alguien alcance la meta de puntos, gana el jugador con mayor puntaje acumulado.
 
+### 8.1. Sistema de ELO y Ranking Competitivo Global
+En la pantalla principal (`MainMenuScreen`) se presenta el **Ranking Competitivo ELO** de todos los jugadores registrados (ordenado del puesto más alto `#1` hacia abajo), junto con un apartado dedicado que indica el **puesto actual del usuario**, su puntuación de **ELO**, sus **partidas ganadas** y sus **partidas perdidas**.
+
+Al finalizar cada partida multijugador (2 o más jugadores):
+1. **Ganador de la Partida (1.er lugar):**
+   - Suma `+1` a sus **partidas ganadas**.
+   - Gana puntos de ELO equivalentes a la **sumatoria de las zonas que completó** durante la partida de acuerdo con la posición en que completó cada zona:
+     - Zona completada en **1.er lugar:** **+3 puntos de ELO**.
+     - Zona completada en **2.º lugar:** **+2 puntos de ELO**.
+     - Zona completada en **3.er lugar:** **+1 punto de ELO**.
+2. **Jugadores que Pierden la Partida:**
+   - Suman `+1` a sus **partidas perdidas**.
+   - Pierden puntos de ELO de acuerdo con la **diferencia de puntos de partida** respecto al primer lugar (`diferencia = puntosPrimerLugar - puntosJugador`):
+     - **Diferencia menor a 5 puntos (`< 5`):** pierde **5 puntos de ELO** (`-5`).
+     - **Diferencia de +5 a 10 puntos (`5 <= diferencia <= 10`):** pierde **10 puntos de ELO** (`-10`).
+     - **Diferencia mayor a 10 puntos (`> 10`):** pierde **15 puntos de ELO** (`-15`).
+
 ---
 
 ## 9. Requerimientos Técnicos y de Lógica de Negocio (Dart)

@@ -17,6 +17,7 @@ class AuthRoutes {
     router.post('/login', _handleLogin);
     router.post('/logout', _handleLogout);
     router.get('/me', _handleMe);
+    router.get('/ranking', _handleRanking);
 
     return router;
   }
@@ -133,6 +134,18 @@ class AuthRoutes {
 
     return Response.ok(
       jsonEncode({'usuario': usuario.toJson()}),
+      headers: _jsonHeaders,
+    );
+  }
+
+  Future<Response> _handleRanking(Request request) async {
+    final ranking = _authService
+        .obtenerRanking()
+        .map((u) => u.toJson())
+        .toList();
+
+    return Response.ok(
+      jsonEncode({'ranking': ranking}),
       headers: _jsonHeaders,
     );
   }

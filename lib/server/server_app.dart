@@ -20,6 +20,19 @@ class BrilliantServerApp {
     RoomManager? roomManager,
   })  : authService = authService ?? ServerAuthService(),
         roomManager = roomManager ?? RoomManager() {
+    this.roomManager.onResultadoPartidaJugador ??= ({
+      required String userId,
+      required String username,
+      required int deltaElo,
+      required bool gano,
+    }) {
+      this.authService.registrarResultadoPartida(
+            userId: userId,
+            username: username,
+            deltaElo: deltaElo,
+            gano: gano,
+          );
+    };
     lobbyWsHandler = LobbyWsHandler(
       roomManager: this.roomManager,
       authService: this.authService,

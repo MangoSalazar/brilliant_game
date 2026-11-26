@@ -6,6 +6,9 @@ import 'auth_state.dart';
 class AuthBloc extends Bloc<AuthEvent, AuthState> {
   final AuthRepository _authRepository;
 
+  /// Repositorio de autenticación utilizado para login, registro y consulta de ranking ELO.
+  AuthRepository get authRepository => _authRepository;
+
   AuthBloc({
     required AuthRepository authRepository,
   })  : _authRepository = authRepository,

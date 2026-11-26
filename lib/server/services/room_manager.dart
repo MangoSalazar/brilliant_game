@@ -19,13 +19,25 @@ class RoomManager {
   final Random _random;
   final Map<String, SalaPartida> _salas = {};
 
+  /// Callback opcional invocado al concluir una partida multijugador para persistir
+  /// los cambios de ELO y victorias/derrotas de cada participante.
+  void Function({
+    required String userId,
+    required String username,
+    required int deltaElo,
+    required bool gano,
+  })? onResultadoPartidaJugador;
+
   /// Por código de sala: mapa de `colorId -> Set<jugadorId>` que completaron esa región en la ronda actual.
   final Map<String, Map<String, Set<String>>> _coloresCompletadosEnRonda = {};
 
   /// Por código de sala: conjunto de `jugadorId` que ya llenaron todas las casillas de su tablero.
   final Map<String, Set<String>> _tablerosLlenos = {};
 
-  RoomManager({Random? random}) : _random = random ?? Random();
+  RoomManager({
+    Random? random,
+    this.onResultadoPartidaJugador,
+  }) : _random = random ?? Random();
 
   List<int> _tirarDados() => [
         _random.nextInt(ConstantesJuego.valorDadoMaximo) +
@@ -230,6 +242,8 @@ class RoomManager {
             setupListo: false,
             turnoListo: false,
             puntos: 0,
+            puntosEloZonas: 0,
+            cambioEloPartida: 0,
             abandono: false,
           ),
         )
@@ -373,6 +387,9 @@ class RoomManager {
     final puntosAcumulados = <String, int>{
       for (final j in sala.jugadores) j.id: j.puntos,
     };
+    final eloZonasAcumulados = <String, int>{
+      for (final j in sala.jugadores) j.id: j.puntosEloZonas,
+    };
 
     final completadosRonda = _coloresCompletadosEnRonda[sala.codigo];
     if (completadosRonda != null && completadosRonda.isNotEmpty) {
@@ -386,10 +403,13 @@ class RoomManager {
         final puntosOtorgados = lugar <= 3
             ? ConstantesJuego.puntosPorColorYLugar(colorId, lugar)
             : 0;
+        final eloZonaOtorgado = ConstantesJuego.eloPorLugarDeZona(lugar);
 
         for (final jId in jugadoresQueCompletaron) {
           puntosAcumulados[jId] =
               (puntosAcumulados[jId] ?? 0) + puntosOtorgados;
+          eloZonasAcumulados[jId] =
+              (eloZonasAcumulados[jId] ?? 0) + eloZonaOtorgado;
         }
 
         // Avanza la puntuación en disputa para este color (0 -> 1 -> 2 -> 3)
@@ -401,6 +421,7 @@ class RoomManager {
     final jugadoresActualizados = sala.jugadores.map((j) {
       return j.copyWith(
         puntos: puntosAcumulados[j.id] ?? j.puntos,
+        puntosEloZonas: eloZonasAcumulados[j.id] ?? j.puntosEloZonas,
         turnoListo: false,
       );
     }).toList();
@@ -423,9 +444,39 @@ class RoomManager {
         }
       }
 
+      // Calcular y adjudicar cambios de ELO cuando la partida se juega con más gente (2+ jugadores)
+      final esMultijugador = jugadoresActualizados.length >= 2;
+      final jugadoresConElo = jugadoresActualizados.map((j) {
+        if (!esMultijugador) {
+          return j;
+        }
+
+        final bool esGanador = j.id == ganador.id;
+        final int deltaElo;
+        if (esGanador) {
+          // El 1.er lugar gana la sumatoria de puntos ELO de las zonas que completó (+3 por 1.º, +2 por 2.º, +1 por 3.º)
+          deltaElo = j.puntosEloZonas;
+        } else {
+          // Quienes pierden restan puntos de acuerdo con la diferencia respecto al 1.er lugar
+          final diferencia = ganador.puntos - j.puntos;
+          final perdida =
+              ConstantesJuego.calcularPerdidaEloPorDiferencia(diferencia);
+          deltaElo = -perdida;
+        }
+
+        onResultadoPartidaJugador?.call(
+          userId: j.id,
+          username: j.nombre,
+          deltaElo: deltaElo,
+          gano: esGanador,
+        );
+
+        return j.copyWith(cambioEloPartida: deltaElo);
+      }).toList();
+
       return sala.copyWith(
         estadoSala: EstadoSala.finalizada,
-        jugadores: jugadoresActualizados,
+        jugadores: jugadoresConElo,
         indicesEnDisputaPorColor: indicesDisputa,
         ganadorId: ganador.id,
       );

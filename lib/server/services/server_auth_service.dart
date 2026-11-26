@@ -188,6 +188,69 @@ class ServerAuthService {
     if (token == null || token.isEmpty) return null;
     final cleanToken =
         token.startsWith('Bearer ') ? token.substring(7).trim() : token.trim();
-    return _activeTokens[cleanToken];
+    final tokenUser = _activeTokens[cleanToken];
+    if (tokenUser == null) return null;
+    final latest =
+        _usersByNormalizedName[tokenUser.username.trim().toLowerCase()];
+    return latest ?? tokenUser;
+  }
+
+  /// Registra el resultado de una partida finalizada para un jugador,
+  /// actualizando su puntuación de ELO y su contador de partidas ganadas o perdidas.
+  Usuario registrarResultadoPartida({
+    required String userId,
+    required String username,
+    required int deltaElo,
+    required bool gano,
+  }) {
+    String? targetKey;
+    for (final entry in _usersByNormalizedName.entries) {
+      if (entry.value.id == userId ||
+          entry.key == username.trim().toLowerCase()) {
+        targetKey = entry.key;
+        break;
+      }
+    }
+
+    final normalizedKey = targetKey ?? username.trim().toLowerCase();
+    final actual = _usersByNormalizedName[normalizedKey] ??
+        Usuario(
+          id: userId,
+          username: username.trim().isEmpty ? userId : username.trim(),
+        );
+
+    final actualizado = actual.copyWith(
+      elo: actual.elo + deltaElo,
+      partidasGanadas: actual.partidasGanadas + (gano ? 1 : 0),
+      partidasPerdidas: actual.partidasPerdidas + (gano ? 0 : 1),
+    );
+
+    _usersByNormalizedName[normalizedKey] = actualizado;
+
+    // Actualizar también cualquier token activo asociado a este usuario
+    for (final tokenEntry in _activeTokens.entries.toList()) {
+      if (tokenEntry.value.id == actualizado.id ||
+          tokenEntry.value.username.toLowerCase() == normalizedKey) {
+        _activeTokens[tokenEntry.key] = actualizado;
+      }
+    }
+
+    return actualizado;
+  }
+
+  /// Obtiene el listado completo de jugadores ordenado por Ranking de ELO
+  /// (del lugar más alto hasta arriba).
+  List<Usuario> obtenerRanking() {
+    final lista = List<Usuario>.from(_usersByNormalizedName.values);
+    lista.sort((a, b) {
+      final cmpElo = b.elo.compareTo(a.elo);
+      if (cmpElo != 0) return cmpElo;
+      final cmpGanadas = b.partidasGanadas.compareTo(a.partidasGanadas);
+      if (cmpGanadas != 0) return cmpGanadas;
+      final cmpPerdidas = a.partidasPerdidas.compareTo(b.partidasPerdidas);
+      if (cmpPerdidas != 0) return cmpPerdidas;
+      return a.username.toLowerCase().compareTo(b.username.toLowerCase());
+    });
+    return lista;
   }
 }

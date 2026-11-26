@@ -36,6 +36,75 @@ void main() {
       expect(find.text('Meta de Victoria'), findsOneWidget);
       expect(find.text('20 a 26 Puntos'), findsOneWidget);
       expect(find.text('Tirada de Ronda'), findsOneWidget);
+      expect(find.byKey(const Key('elo_ranking_section')), findsOneWidget);
+      expect(find.byKey(const Key('user_elo_standing_card')), findsOneWidget);
+      expect(find.byKey(const Key('elo_leaderboard_list')), findsOneWidget);
+    });
+
+    testWidgets('Muestra el Ranking de todos los jugadores con el top arriba, el puesto del usuario y partidas ganadas/perdidas',
+        (tester) async {
+      const currentUser = Usuario(
+        id: 'usr_2',
+        username: 'TestGamer',
+        elo: 18,
+        partidasGanadas: 2,
+        partidasPerdidas: 1,
+      );
+      const rankingPrueba = [
+        Usuario(
+          id: 'usr_3',
+          username: 'RivalBajo',
+          elo: -10,
+          partidasGanadas: 0,
+          partidasPerdidas: 2,
+        ),
+        currentUser,
+        Usuario(
+          id: 'usr_1',
+          username: 'CampeonTop',
+          elo: 32,
+          partidasGanadas: 4,
+          partidasPerdidas: 0,
+        ),
+      ];
+
+      await tester.pumpWidget(
+        BlocProvider<AuthBloc>(
+          create: (_) => AuthBloc(authRepository: LocalAuthRepository()),
+          child: const MaterialApp(
+            home: MainMenuScreen(
+              usuario: currentUser,
+              initialRanking: rankingPrueba,
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // El usuario actual (18 ELO) está en el puesto #2 detrás de CampeonTop (32 ELO)
+      expect(find.text('TU PUESTO: #2'), findsOneWidget);
+      expect(find.text('18 ELO'), findsWidgets);
+      expect(find.text('Ganadas: 2'), findsOneWidget);
+      expect(find.text('Perdidas: 1'), findsOneWidget);
+
+      // Verificar que las filas están en el listado con CampeonTop en #1 arriba de TestGamer (#2) y RivalBajo (#3)
+      final rowTop = find.byKey(const Key('elo_ranking_row_CampeonTop'));
+      final rowUser = find.byKey(const Key('elo_ranking_row_TestGamer'));
+      final rowLow = find.byKey(const Key('elo_ranking_row_RivalBajo'));
+
+      expect(rowTop, findsOneWidget);
+      expect(rowUser, findsOneWidget);
+      expect(rowLow, findsOneWidget);
+
+      final topY = tester.getTopLeft(rowTop).dy;
+      final userY = tester.getTopLeft(rowUser).dy;
+      final lowY = tester.getTopLeft(rowLow).dy;
+
+      expect(topY, lessThan(userY));
+      expect(userY, lessThan(lowY));
+      expect(find.text('4G / 0P'), findsOneWidget);
+      expect(find.text('2G / 1P'), findsOneWidget);
+      expect(find.text('0G / 2P'), findsOneWidget);
     });
 
     testWidgets('Crear Partida muestra diálogo con código de sala de 5 dígitos',

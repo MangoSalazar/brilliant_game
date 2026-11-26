@@ -30,6 +30,10 @@ abstract class AuthRepository {
   /// Cierra la sesión activa.
   Future<void> logout();
 
+  /// Obtiene el listado completo de jugadores ordenado por su puntuación de ELO
+  /// (del lugar más alto hasta arriba).
+  Future<List<Usuario>> obtenerRanking();
+
   /// Retorna el usuario autenticado actualmente en memoria o null si no hay sesión.
   Usuario? get currentUser;
 
@@ -173,6 +177,45 @@ class RemoteAuthRepository implements AuthRepository {
 
     await _fallbackLocal.logout();
   }
+
+  @override
+  Future<List<Usuario>> obtenerRanking() async {
+    try {
+      final uri = Uri.parse('$baseUrl/api/auth/ranking');
+      final response = await _httpClient
+          .get(
+            uri,
+            headers: {'accept': 'application/json'},
+          )
+          .timeout(const Duration(seconds: 4));
+
+      if (response.statusCode == 200) {
+        final data = jsonDecode(response.body) as Map<String, dynamic>;
+        final rawList = data['ranking'] as List<dynamic>? ?? const [];
+        final ranking = rawList
+            .map((item) => Usuario.fromJson(item as Map<String, dynamic>))
+            .toList();
+
+        if (_currentUser != null) {
+          final updatedMe = ranking
+              .where(
+                (u) =>
+                    u.id == _currentUser!.id ||
+                    u.username.toLowerCase() ==
+                        _currentUser!.username.toLowerCase(),
+              )
+              .firstOrNull;
+          if (updatedMe != null) {
+            _currentUser = updatedMe;
+          }
+        }
+        return ranking;
+      }
+    } catch (_) {
+      // Si el servidor Shelf no está activo, usar ranking local de respaldo
+    }
+    return _fallbackLocal.obtenerRanking();
+  }
 }
 
 /// Implementación local / en memoria de autenticación para desarrollo y pruebas.
@@ -192,6 +235,40 @@ class LocalAuthRepository implements AuthRepository {
     'jugador2': 'Password123',
     'admin': 'admin123',
   };
+
+  final Map<String, Usuario> _usersStats = {};
+
+  Usuario _getOrCreateLocalUser(String cleanUsername) {
+    final normalized = cleanUsername.trim().toLowerCase();
+    return _usersStats.putIfAbsent(
+      normalized,
+      () => Usuario(
+        id: 'usr_${normalized.hashCode.abs()}',
+        username: cleanUsername.trim(),
+      ),
+    );
+  }
+
+  /// Actualiza localmente las estadísticas de ELO de un usuario (útil en modo local y pruebas).
+  Usuario registrarResultadoLocal({
+    required String username,
+    required int deltaElo,
+    required bool gano,
+  }) {
+    final normalized = username.trim().toLowerCase();
+    final actual = _getOrCreateLocalUser(username);
+    final actualizado = actual.copyWith(
+      elo: actual.elo + deltaElo,
+      partidasGanadas: actual.partidasGanadas + (gano ? 1 : 0),
+      partidasPerdidas: actual.partidasPerdidas + (gano ? 0 : 1),
+    );
+    _usersStats[normalized] = actualizado;
+    if (_currentUser?.id == actualizado.id ||
+        _currentUser?.username.toLowerCase() == normalized) {
+      _currentUser = actualizado;
+    }
+    return actualizado;
+  }
 
   Usuario? _currentUser;
 
@@ -221,10 +298,7 @@ class LocalAuthRepository implements AuthRepository {
       throw const AuthException('Contraseña incorrecta.');
     }
 
-    _currentUser = Usuario(
-      id: 'usr_${normalizedUser.hashCode.abs()}',
-      username: username.trim(),
-    );
+    _currentUser = _getOrCreateLocalUser(username);
     return _currentUser!;
   }
 
@@ -266,15 +340,36 @@ class LocalAuthRepository implements AuthRepository {
     }
 
     _usersDb[normalizedUser] = password;
-    _currentUser = Usuario(
-      id: 'usr_${normalizedUser.hashCode.abs()}',
-      username: cleanUser,
-    );
+    _currentUser = _getOrCreateLocalUser(cleanUser);
     return _currentUser!;
   }
 
   @override
   Future<void> logout() async {
     _currentUser = null;
+  }
+
+  @override
+  Future<List<Usuario>> obtenerRanking() async {
+    for (final key in _usersDb.keys) {
+      _getOrCreateLocalUser(key);
+    }
+    if (_currentUser != null) {
+      _usersStats.putIfAbsent(
+        _currentUser!.username.trim().toLowerCase(),
+        () => _currentUser!,
+      );
+    }
+    final lista = List<Usuario>.from(_usersStats.values);
+    lista.sort((a, b) {
+      final cmpElo = b.elo.compareTo(a.elo);
+      if (cmpElo != 0) return cmpElo;
+      final cmpGanadas = b.partidasGanadas.compareTo(a.partidasGanadas);
+      if (cmpGanadas != 0) return cmpGanadas;
+      final cmpPerdidas = a.partidasPerdidas.compareTo(b.partidasPerdidas);
+      if (cmpPerdidas != 0) return cmpPerdidas;
+      return a.username.toLowerCase().compareTo(b.username.toLowerCase());
+    });
+    return lista;
   }
 }

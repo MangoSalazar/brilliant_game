@@ -36,6 +36,53 @@ abstract final class ConstantesJuego {
     return puntosParaGanar2Jugadores;
   }
 
+  // ==========================================
+  // Sistema de ELO y Ranking Competitivo
+  // ==========================================
+  /// Puntos de ELO iniciales para toda cuenta de usuario.
+  static const int eloInicial = 0;
+
+  /// Puntos de ELO sumados al ganador por cada zona completada en 1.er lugar.
+  static const int eloZonaPrimerLugar = 3;
+
+  /// Puntos de ELO sumados al ganador por cada zona completada en 2.º lugar.
+  static const int eloZonaSegundoLugar = 2;
+
+  /// Puntos de ELO sumados al ganador por cada zona completada en 3.er lugar.
+  static const int eloZonaTercerLugar = 1;
+
+  /// Puntos de ELO que pierde un jugador cuando el ganador le saca menos de 5 puntos de diferencia.
+  static const int eloPerdidaDiferenciaMenor5 = 5;
+
+  /// Puntos de ELO que pierde un jugador cuando el ganador le saca entre 5 y 10 puntos de diferencia.
+  static const int eloPerdidaDiferenciaMas5 = 10;
+
+  /// Puntos de ELO que pierde un jugador cuando el ganador le saca más de 10 puntos de diferencia.
+  static const int eloPerdidaDiferenciaMayor10 = 15;
+
+  /// Devuelve los puntos de ELO acumulados por completar una zona en el [lugar] indicado (1, 2 o 3).
+  static int eloPorLugarDeZona(int lugar) {
+    if (lugar == 1) return eloZonaPrimerLugar;
+    if (lugar == 2) return eloZonaSegundoLugar;
+    if (lugar == 3) return eloZonaTercerLugar;
+    return 0;
+  }
+
+  /// Calcula cuántos puntos de ELO pierde un jugador que no ganó la partida,
+  /// según la [diferenciaPuntos] respecto al primer lugar (`puntosGanador - puntosJugador`):
+  /// - Más de 10 puntos de diferencia (> 10): pierde 15 puntos.
+  /// - Diferencia de +5 puntos (entre 5 y 10 inclusive): pierde 10 puntos.
+  /// - Menos de 5 puntos de diferencia (< 5): pierde 5 puntos.
+  static int calcularPerdidaEloPorDiferencia(int diferenciaPuntos) {
+    if (diferenciaPuntos > 10) {
+      return eloPerdidaDiferenciaMayor10;
+    }
+    if (diferenciaPuntos >= 5) {
+      return eloPerdidaDiferenciaMas5;
+    }
+    return eloPerdidaDiferenciaMenor5;
+  }
+
   /// Cantidad de dados lanzados por turno.
   static const int cantidadDados = 2;
 

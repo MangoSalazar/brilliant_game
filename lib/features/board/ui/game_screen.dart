@@ -1930,13 +1930,51 @@ class _GameScreenState extends State<GameScreen> {
                       fontSize: 13,
                     ),
                   ),
-                  Text(
-                    '${j.puntos} pts',
-                    style: const TextStyle(
-                      color: Color(0xFFFBBF24),
-                      fontWeight: FontWeight.w900,
-                      fontSize: 13,
-                    ),
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (j.cambioEloPartida != 0) ...[
+                        Container(
+                          key: Key('podium_elo_delta_${j.id}'),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 3,
+                          ),
+                          decoration: BoxDecoration(
+                            color: j.cambioEloPartida > 0
+                                ? const Color(0xFF10B981).withValues(alpha: 0.18)
+                                : const Color(0xFFF43F5E).withValues(alpha: 0.18),
+                            borderRadius: BorderRadius.circular(7),
+                            border: Border.all(
+                              color: j.cambioEloPartida > 0
+                                  ? const Color(0xFF10B981)
+                                  : const Color(0xFFF43F5E),
+                            ),
+                          ),
+                          child: Text(
+                            j.cambioEloPartida > 0
+                                ? '+${j.cambioEloPartida} ELO'
+                                : '${j.cambioEloPartida} ELO',
+                            style: TextStyle(
+                              color: j.cambioEloPartida > 0
+                                  ? const Color(0xFF34D399)
+                                  : const Color(0xFFFB7185),
+                              fontWeight: FontWeight.w900,
+                              fontSize: 11,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                      ],
+                      Text(
+                        '${j.puntos} pts',
+                        style: const TextStyle(
+                          color: Color(0xFFFBBF24),
+                          fontWeight: FontWeight.w900,
+                          fontSize: 13,
+                        ),
+                      ),
+                    ],
                   ),
                 ],
               ),

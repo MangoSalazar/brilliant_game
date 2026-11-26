@@ -7,18 +7,22 @@ import '../../auth/bloc/auth_event.dart';
 import '../../auth/models/usuario.dart';
 import '../../lobby/bloc/lobby_bloc.dart';
 import '../../lobby/bloc/lobby_event.dart';
+import 'widgets/elo_ranking_section.dart';
 import 'widgets/game_info_banner.dart';
 import 'widgets/join_room_dialog.dart';
 import 'widgets/menu_action_card.dart';
 
 /// Pantalla principal (Menú Principal) que se muestra tras autenticarse con éxito.
-/// Permite al jugador crear una partida como Game Master o unirse a una con un código de 5 dígitos.
+/// Permite al jugador crear una partida como Game Master, unirse a una con un código de 5 dígitos
+/// y consultar el Ranking competitivo de ELO junto con su puesto y estadísticas.
 class MainMenuScreen extends StatelessWidget {
   final Usuario usuario;
+  final List<Usuario>? initialRanking;
 
   const MainMenuScreen({
     super.key,
     required this.usuario,
+    this.initialRanking,
   });
 
   LobbyBloc? _tryReadLobbyBloc(BuildContext context) {
@@ -408,6 +412,14 @@ class MainMenuScreen extends StatelessWidget {
 
                   // Barra de Información rápida del juego
                   const GameInfoBanner(),
+
+                  const SizedBox(height: 20),
+
+                  // Ranking Competitivo ELO (Puesto del usuario, Ganadas/Perdidas y Top Global)
+                  EloRankingSection(
+                    usuarioActual: usuario,
+                    initialRanking: initialRanking,
+                  ),
 
                   const SizedBox(height: 20),
 
