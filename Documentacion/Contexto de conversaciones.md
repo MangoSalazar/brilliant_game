@@ -235,6 +235,28 @@ A requerimiento explícito del diseño de arquitectura, se formalizó y delimit�
 
 ---
 
+### Sesión: 29 de Noviembre de 2026
+
+#### 1. Sistema de ELO, Ranking Competitivo Global y Estadísticas de Partidas
+- Se implementó el sistema competitivo de **ELO** solicitado académicamente, abarcando servidor, modelos, repositorios e interfaz principal (commit `bc4d3e7`):
+  - **Cálculo de ELO al cierre de partida multijugador ([`ConstantesJuego`](file:///C:/Users/Manguito/Documents/brilliant_game/lib/constantes.dart) y [`RoomManager`](file:///C:/Users/Manguito/Documents/brilliant_game/lib/server/services/room_manager.dart)):**
+    - **Ganador (1.er lugar):** Suma `+1` en `partidasGanadas` y recibe puntos de ELO equivalentes a la sumatoria de las zonas que completó durante la partida según su posición de llegada: **`+3 ELO`** por cada zona en 1.er lugar, **`+2 ELO`** por cada zona en 2.º lugar y **`+1 ELO`** por cada zona en 3.er lugar.
+    - **Demás participantes:** Suman `+1` en `partidasPerdidas` y pierden puntos de ELO según la diferencia de puntos de partida frente al 1.er lugar (`puntosGanador - puntosJugador`):
+      - Diferencia `< 5`: **`-5 ELO`**.
+      - Diferencia entre `5` y `10` (`+5` a `10`): **`-10 ELO`**.
+      - Diferencia `> 10`: **`-15 ELO`**.
+  - **Ranking en Servidor y Persistencia en Memoria ([`Usuario`](file:///C:/Users/Manguito/Documents/brilliant_game/lib/features/auth/models/usuario.dart), [`ServerAuthService`](file:///C:/Users/Manguito/Documents/brilliant_game/lib/server/services/server_auth_service.dart) y [`AuthRoutes`](file:///C:/Users/Manguito/Documents/brilliant_game/lib/server/routes/auth_routes.dart)):**
+    - Se añadieron los campos `elo`, `partidasGanadas` y `partidasPerdidas` al modelo `Usuario` y se expuso el endpoint `GET /api/auth/ranking` ordenado de mayor a menor puntuación.
+  - **Interfaz en Menú Principal y Podio ([`EloRankingSection`](file:///C:/Users/Manguito/Documents/brilliant_game/lib/features/menu/ui/widgets/elo_ranking_section.dart), [`MainMenuScreen`](file:///C:/Users/Manguito/Documents/brilliant_game/lib/features/menu/ui/main_menu_screen.dart) y [`GameScreen`](file:///C:/Users/Manguito/Documents/brilliant_game/lib/features/board/ui/game_screen.dart)):**
+    - Apartado destacado con el puesto actual del usuario (`TU PUESTO: #X`), su ELO, victorias y derrotas, seguido del listado global con el Top de jugadores desde el `#1` hacia abajo y badges de variación de ELO en el podio de fin de partida.
+
+#### 2. Corrección de Depuración de Microsoft Edge desde VS Code en Windows
+- Se identificó que Windows inyectaba `__COMPAT_LAYER=DetectorsAppHealth` en el proceso *Extension Host* de VS Code, causando que `msedge.exe` se cerrara inmediatamente al iniciar el depurador (`Failed to launch browser after 3 tries`).
+- Se configuraron [`.vscode/settings.json`](file:///C:/Users/Manguito/Documents/brilliant_game/.vscode/settings.json) y [`.vscode/launch.json`](file:///C:/Users/Manguito/Documents/brilliant_game/.vscode/launch.json) limpiando `"__COMPAT_LAYER": ""` para permitir depurar directamente en Edge desde VS Code sin errores.
+- Se alcanzó un total de **79 pruebas automatizadas aprobadas** (`flutter test`) y cero advertencias en `flutter analyze`.
+
+---
+
 ## 🎯 Siguientes Pasos
-1. Realizar pruebas de experiencia de usuario multijugador con varias ventanas/clientes simultáneos en navegador verificando los nuevos efectos de sonido y las metas dinámicas de puntuación.
-2. Evaluar si se desea agregar un temporizador opcional por ronda o revancha rápida dentro de la misma sala al finalizar una partida.
+1. Realizar pruebas multijugador verificando la actualización en vivo del Ranking ELO tras concluir partidas de 2 a 6 jugadores.
+2. Evaluar si se desea agregar persistencia en archivo/SQLite para conservar el historial de ELO entre reinicios del servidor Shelf.
